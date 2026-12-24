@@ -9,7 +9,8 @@
 (function () {
   'use strict';
 
-  var rewardEnabled = true;
+  // false = UTM ke bina koi auto reward/popup nahi (UTM reward click-reward-ads.js me hai)
+  var rewardEnabled = false;
   if (!rewardEnabled) return;
 
   var UTM_KEY = 'utm_campign';
@@ -32,7 +33,7 @@
     try {
       var url    = new URL(window.location.href);
       var params = url.searchParams;
-      var utmVal = params.get(UTM_KEY);
+      var utmVal = params.get(UTM_KEY) || params.get('utm_campaign');
       var isActive = (utmVal === UTM_VAL);
 
       if (isActive) {

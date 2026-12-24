@@ -15,9 +15,8 @@
     enabled: true,
     maxRewardClicks: 4,
     storageKey: "qs_utm_btn_click_count",
-    onloadStorageKey: "qs_utm_onload_reward",
 onloadReward: true,
-onloadDelayMs: 1200,
+onloadDelayMs: 0,
     utmFlagKey: "qs_utm_session",
     utmKey: "utm_campign",
     utmVal: "allcountry",
@@ -38,6 +37,15 @@ onloadDelayMs: 1200,
 
   window.googletag = window.googletag || { cmd: [] };
 
+  // Script load hote hi check karo, kyunki baad me auto-reward URL se UTM hata deta hai
+  var landedWithUtm = false;
+  try {
+    var landingParams = new URL(window.location.href).searchParams;
+    landedWithUtm =
+      (landingParams.get(CONFIG.utmKey) ||
+        landingParams.get("utm_campaign")) === CONFIG.utmVal;
+  } catch (e) {}
+
   var lastShownAt = 0;
   var isShowing = false;
   var isUtmUser = false;
@@ -54,12 +62,6 @@ onloadDelayMs: 1200,
 
   function detectAndPersistUtm() {
     try {
-      // Pehle se flag (auto-reward ne UTM strip kiya ho to bhi)
-      if (sessionStorage.getItem(CONFIG.utmFlagKey) === "1") {
-        log("UTM via session flag");
-        return true;
-      }
-
       var url = new URL(window.location.href);
       var params = url.searchParams;
       var utmVal = params.get(CONFIG.utmKey) || params.get("utm_campaign");
@@ -83,6 +85,12 @@ onloadDelayMs: 1200,
           url.pathname + (params.toString() ? "?" + params.toString() : "")
         );
         log("UTM detected in URL → session ACTIVE");
+        return true;
+      }
+
+      // URL me UTM nahi, par isi session me pehle aa chuka hai
+      if (sessionStorage.getItem(CONFIG.utmFlagKey) === "1") {
+        log("UTM via session flag");
         return true;
       }
 
@@ -367,16 +375,11 @@ onloadDelayMs: 1200,
 
  function showOnloadReward() {
   if (!CONFIG.onloadReward) return;
-  try {
-    if (sessionStorage.getItem(CONFIG.onloadStorageKey) === "1") {
-      log("UTM onload reward already shown this session");
-      return;
-    }
-    sessionStorage.setItem(CONFIG.onloadStorageKey, "1");
-  } catch (e) {}
+  // Onload reward sirf tab jab URL me UTM tag ke saath khola ho
+  if (!landedWithUtm) return;
 
   window.__skipNextInterstitial = true;
-  log("UTM mobile first page load → reward overlay");
+  log("UTM page load → reward overlay");
   showRewardedAd("onload");
 }
 
@@ -420,14 +423,16 @@ onloadDelayMs: 1200,
       return;
     }
 
+    // Onload reward mobile + desktop dono par
+    setTimeout(showOnloadReward, CONFIG.onloadDelayMs);
+
     if (!isMobileView()) {
-      log("UTM desktop/system → click reward OFF (mobile only)");
+      log("UTM desktop/system → sirf onload reward (click reward mobile only)");
       return;
     }
 
-   document.addEventListener("click", onUserClick, true);
-log("UTM mobile → onload reward + pehle 4 clicks");
-setTimeout(showOnloadReward, CONFIG.onloadDelayMs);
+    document.addEventListener("click", onUserClick, true);
+    log("UTM mobile → onload reward + pehle 4 clicks");
   }
 
   if (document.readyState === "loading") {
