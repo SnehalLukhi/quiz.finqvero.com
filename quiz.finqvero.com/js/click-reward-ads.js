@@ -18,8 +18,6 @@
 onloadReward: true,
 onloadDelayMs: 0,
     utmFlagKey: "qs_utm_session",
-    utmKey: "utm_campign",
-    utmVal: "allcountry",
     cooldownMs: 2000,
     mobileOnly: true,
     mobileMaxWidth: 768,
@@ -37,13 +35,19 @@ onloadDelayMs: 0,
 
   window.googletag = window.googletag || { cmd: [] };
 
-  // Script load hote hi check karo, kyunki baad me auto-reward URL se UTM hata deta hai
+  // URL me koi bhi UTM tag (utm_source, utm_campaign, utm_campign...) ho
+  function hasUtmTag(params) {
+    var found = false;
+    params.forEach(function (value, key) {
+      if (/^utm_/i.test(key)) found = true;
+    });
+    return found;
+  }
+
+  // Script load hote hi check karo, kyunki init() baad me URL se UTM hata deta hai
   var landedWithUtm = false;
   try {
-    var landingParams = new URL(window.location.href).searchParams;
-    landedWithUtm =
-      (landingParams.get(CONFIG.utmKey) ||
-        landingParams.get("utm_campaign")) === CONFIG.utmVal;
+    landedWithUtm = hasUtmTag(new URL(window.location.href).searchParams);
   } catch (e) {}
 
   var lastShownAt = 0;
@@ -62,20 +66,11 @@ onloadDelayMs: 0,
     try {
       var url = new URL(window.location.href);
       var params = url.searchParams;
-      var utmVal = params.get(CONFIG.utmKey) || params.get("utm_campaign");
 
-      if (utmVal === CONFIG.utmVal) {
+      if (hasUtmTag(params)) {
         sessionStorage.setItem(CONFIG.utmFlagKey, "1");
-        [
-          "utm_campign",
-          "utm_source",
-          "utm_medium",
-          "utm_campaign",
-          "utm_term",
-          "utm_content",
-          "utm_id"
-        ].forEach(function (k) {
-          params.delete(k);
+        Array.from(params.keys()).forEach(function (k) {
+          if (/^utm_/i.test(k)) params.delete(k);
         });
         history.replaceState(
           null,
